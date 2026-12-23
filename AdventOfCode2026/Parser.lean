@@ -1,48 +1,46 @@
-def Parser ε α := String.Slice → Except ε (String.Slice × α)
+inductive Parser.Error
+  | empty
+  | message (loc : String.Slice) (msg : String)
+  | alt (loc : String.Slice) (fst : Error) (snd : Error)
+  | bind (successLoc : String.Slice) (fail : Error)
+
+def Parser α := String.Slice → Except Parser.Error (String.Slice × α)
 
 namespace Parser
 
-def pure (a : α) : Parser ε α := fun s => .ok (s, a)
+def pure (a : α) : Parser α := fun s => .ok (s, a)
 
-def bind (p : Parser ε α) (f : α → Parser ε β) : Parser ε β :=
+def bind (p : Parser α) (f : α → Parser β) : Parser β :=
   fun s =>
     match p s with
     | .error e => .error e
-    | .ok (s', a) => f a s'
+    | .ok (s', a) => 
+      match f a s' with
+      | .ok (s'', b) => .ok (s'', b)
+      | .error e => .error (.bind s e)
 
-instance : Monad (Parser ε) where
+instance : Monad Parser where
   pure := .pure
   bind := .bind
 
-class Error (ε : Type u) where
-  generic : ε
-  combine : ε → ε → ε
+def failure : Parser ε :=
+  fun _ => .error .empty
 
-def failure [Error ε] : Parser ε α :=
-  fun _ => .error Error.generic
-
-def orElse [Error ε] (p : Parser ε α) (q : Unit → Parser ε α) : Parser ε α :=
+def orElse (p : Parser α) (q : Unit → Parser α) : Parser α :=
   fun s => 
     match p s with
     | .ok (s', a) => .ok (s', a)
     | .error e =>
       match q () s with
       | .ok (s', a) => .ok (s', a)
-      | .error e' => .error (Error.combine e e')
+      | .error e' => .error (.alt s e e')
 
-def mkCharParser (err : ε) : Parser ε Char :=
+def char : Parser Char :=
   fun s =>
     if h : s.startPos = s.endPos then
-      .error err
+      .error (.message s "Unexpected end of string")
     else
       let nextPos := s.startPos.next h
       .ok (s.sliceFrom nextPos, s.startPos.get h)
-
-def char : Parser String Char :=
-  mkCharParser "Unexpected end of string"
-
-instance : Error String where
-  generic := "<unspecified error>"
-  combine e₁ e₂ := s!"{e₁} or {e₂}"
 
 end Parser
