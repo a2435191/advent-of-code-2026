@@ -35,6 +35,10 @@ def orElse (p : Parser α) (q : Unit → Parser α) : Parser α :=
       | .ok (s', a) => .ok (s', a)
       | .error e' => .error (.alt s e e')
 
+instance : Alternative Parser where
+  failure := .failure
+  orElse := .orElse
+
 def char : Parser Char :=
   fun s =>
     if h : s.startPos = s.endPos then
