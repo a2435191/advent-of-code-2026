@@ -80,10 +80,9 @@ partial def nat : Parser Nat :=
     else
       .ok (s', n)
 where
-  go acc s :=
+  go (acc : Nat) s :=
     match _h : digit s with
     | .error _ => (s, acc)
     | .ok (s', d) => go (10 * acc + d) s'
   
-#eval! nat "133"
 end Parser
