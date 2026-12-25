@@ -1,8 +1,14 @@
+instance {s : String} : Repr s.Pos where
+  reprPrec | ⟨⟨p⟩, _⟩, _ => repr p
+
+deriving instance Repr for String.Slice
+
 inductive Parser.Error
   | empty
   | message (loc : String.Slice) (msg : String)
   | alt (loc : String.Slice) (fst : Error) (snd : Error)
   | bind (successLoc : String.Slice) (fail : Error)
+deriving Repr
 
 def Parser α := String.Slice → Except Parser.Error (String.Slice × α)
 
@@ -57,11 +63,14 @@ def charP (pred : Char → Bool) (errMsg := "Failed predicate") : Parser { c // 
     fun loc => .error (Error.message loc s!"{errMsg}: got {c} instead")
 
 def digit : Parser (Fin 10) :=
-  charP (fun c => '0' ≤ c && 'c' ≤ '9') "Expected char in '0'..'9'" <&> fun ⟨c, h⟩ =>
-    ⟨(c.val - '0'.val).toNat, by grind only⟩
+  charP (fun c => '0' ≤ c && c ≤ '9') "Expected char in '0'..'9'" <&> fun ⟨c, h⟩ =>
+    ⟨(c.val - '0'.val).toNat, by
+      simp at h
+      simp [Char.le_def] at *
+      rw [UInt32.toNat_sub_of_le _ _ h.left]
+      grind⟩
 
 --def foldl (f : α → Char → α) (init : α) : Parser α
-
 partial def nat : Parser Nat :=
   fun s => 
     let (s', n) := go 0 s
@@ -76,5 +85,5 @@ where
     | .error _ => (s, acc)
     | .ok (s', d) => go (10 * acc + d) s'
   
-
+#eval! nat "133"
 end Parser
