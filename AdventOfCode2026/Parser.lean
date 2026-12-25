@@ -76,6 +76,21 @@ where
     | .none => (s, acc)
     | .some (s', acc') => go acc' s'
 
+def manyRev (p : Parser α) : Parser (List α) :=
+  foldl (init := []) fun acc s => 
+    match p s with
+    | .error _ => .none
+    | .ok (s', x) => .some (s', x :: acc)
+
+def many (p : Parser α) : Parser (List α) :=
+  (manyRev p) <&> List.reverse
+
+def many1 (p : Parser α) : Parser (List α) := do
+  let res ← many p
+  match res with
+  | [] => fun s => .error (.lastMsg s "many1: expected nonempty")
+  | _ => return res
+
 def nat0 : Parser Nat :=
   foldl (init := 0) fun acc s =>
     match digit s with
