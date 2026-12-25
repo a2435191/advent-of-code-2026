@@ -70,19 +70,27 @@ def digit : Parser (Fin 10) :=
       rw [UInt32.toNat_sub_of_le _ _ h.left]
       grind⟩
 
---def foldl (f : α → Char → α) (init : α) : Parser α
-partial def nat : Parser Nat :=
-  fun s => 
-    let (s', n) := go 0 s
-    if s' == s then
-      assert! n = 0
-      .error (Error.message s s!"nat read zero valid chars")
-    else
-      .ok (s', n)
+partial def foldl (f : α → String.Slice → Option (String.Slice × α)) (init : α) : Parser α :=
+  fun s => .ok (go init s)
 where
-  go (acc : Nat) s :=
-    match _h : digit s with
-    | .error _ => (s, acc)
-    | .ok (s', d) => go (10 * acc + d) s'
-  
+  go acc s := 
+    match f acc s with
+    | .none => (s, acc)
+    | .some (s', acc') => go acc' s'
+
+def nat0 : Parser Nat :=
+  foldl (init := 0) fun acc s =>
+    match digit s with
+    | .error _ => .none
+    | .ok (s', d) => .some (s', 10 * acc + d)
+
+def nonempty (p : Parser α) : Parser α :=
+  fun s =>
+    match p s with
+    | .error e => .error e
+    | .ok (s', a) =>
+      if s' == s then .error (.message s "Expected nonempty match") else .ok (s', a)
+
+def nat : Parser Nat := nonempty nat0
+
 end Parser
