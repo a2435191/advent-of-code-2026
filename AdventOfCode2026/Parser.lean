@@ -91,4 +91,13 @@ def nonempty (p : Parser α) : Parser α :=
 
 def nat : Parser Nat := nonempty nat0
 
+def parse (p : Parser α) (s : String) : Except Error α :=
+  match p s with
+  | .error e => .error e
+  | .ok (_, a) => .ok a
+
+/-- Parse each line separately --/
+def parseLines (p : Parser α) (lines : List String) : Except Error (List α) :=
+  List.mapM (parse p) lines
+
 end Parser
