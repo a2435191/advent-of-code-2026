@@ -1,0 +1,31 @@
+import AdventOfCode2026.Parser
+
+inductive Color | r | o | y | g | b | v
+
+abbrev Color.count := 6
+
+def Color.toFin : Color → Fin Color.count
+  | r => 0 | o => 1 | y => 2 | g => 3 | b => 4 | v => 5
+
+def Color.ofFin : Fin Color.count → Color
+  | 0 => r | 1 => o | 2 => y | 3 => g | 4 => b | 5 => v
+
+def dist (cur nxt : Color) : Nat :=
+  let cur := cur.toFin.val
+  let nxt := nxt.toFin.val
+  if nxt ≤ cur then (nxt + Color.count) - cur else nxt - cur
+
+def parseColor : Parser Color := do
+  match (←Parser.char) with
+  | 'r' => return .r
+  | 'o' => return .o
+  | 'y' => return .y
+  | 'g' => return .g
+  | 'b' => return .b
+  | 'v' => return .v
+  | c => fun loc => .error (.lastMsg loc s!"parseColor: got {c}")
+
+def read (filename : String) : IO (List Nat) :=
+  let parsed := Parser.parseFileLine true (Parser.many1 parseColor) ⟨filename⟩
+  _
+
