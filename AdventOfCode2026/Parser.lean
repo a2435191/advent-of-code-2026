@@ -62,19 +62,7 @@ def digit : Parser (Fin 10) :=
 
 --def foldl (f : α → Char → α) (init : α) : Parser α
 
-structure Slice_lt (s₁ s₂ : String.Slice) : Prop where
-  str : s₁.str = s₂.str
-  endExclusive : str ▸ s₁.endExclusive = s₂.endExclusive
-  startInclusive: s₁.startInclusive.offset < s₂.startInclusive.offset
-
-def Progress (p : Parser α) : Prop :=
-  ∀ s, match p s with | .error _ => True | .ok (s', _) => Slice_lt s s' 
-
-theorem digit_progress : Progress digit := by
-  unfold Progress digit charP
-  sorry
-
-def nat : Parser Nat :=
+partial def nat : Parser Nat :=
   fun s => 
     let (s', n) := go 0 s
     if s' == s then
@@ -85,19 +73,8 @@ def nat : Parser Nat :=
 where
   go acc s :=
     match _h : digit s with
-    | .error e => (s, acc)
+    | .error _ => (s, acc)
     | .ok (s', d) => go (10 * acc + d) s'
-termination_by s.endExclusive.offset.byteIdx - s.startInclusive.offset.byteIdx
-decreasing_by (
-  have := digit_progress s
-  have ⟨h₁, h₂, h₃⟩ := _h ▸ this
-  have : s'.endExclusive.offset = s.endExclusive.offset := by grind
-  simp [this]
-  apply Nat.sub_lt_sub_left
-  ·   
-  · assumption)
-
-
   
 
 end Parser
