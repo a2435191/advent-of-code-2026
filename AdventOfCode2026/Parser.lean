@@ -89,6 +89,7 @@ def nonempty (p : Parser α) : Parser α :=
     | .ok (s', a) =>
       if s' == s then .error (.lastMsg s "Expected nonempty match") else .ok (s', a)
 
+/-- Parse as much as possible to get a nonempty, nonnegative integer -/
 def nat : Parser Nat := nonempty nat0
 
 def parse (p : Parser α) (s : String) : Except Error α :=
