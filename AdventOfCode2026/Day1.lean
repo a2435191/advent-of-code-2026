@@ -1,3 +1,5 @@
+import AdventOfCode2026.Parser
+
 abbrev tableSize := 1000
 
 def freqs (nums : List Nat) (tableSize := tableSize) : Array Nat :=
@@ -19,13 +21,9 @@ def sortedFreqs nums :=
 def product := List.foldl Nat.mul 1
 
 def read (filename : String) : IO (List Nat) := do
-  let lines ← IO.FS.lines ⟨filename⟩
-  let parsed ← lines.mapM fun line => 
-    match String.toNat? line with 
-    | some n => pure n 
-    | none => throw (IO.userError line)
+  let parsed ← Parser.parseFileLines true Parser.nat ⟨filename⟩
   if !parsed.all (· < tableSize) then throw (IO.userError "Too big for table size")
-  else return Array.toList parsed
+  else return parsed
 
 def ans₁ filename := do
   let nums ← read filename
