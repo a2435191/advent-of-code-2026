@@ -119,5 +119,10 @@ def parseFileLines (ensureAtEnd := true) (lineParser : Parser α) (path : System
       | .empty => "<unspecified parse error>"
       | .lastMsg loc msg => s!"Parse error at byte {loc.startInclusive.offset.byteIdx}: {msg}"
     throw (.userError errString)
-  
+
+def parseFileLine (ensureAtEnd := true) (lineParser : Parser α) (path : System.FilePath) : IO α := do
+  match ←parseFileLines ensureAtEnd lineParser path with
+  | [res] => return res
+  | _ => throw (IO.userError "Expected exactly one line")
+
 end Parser
