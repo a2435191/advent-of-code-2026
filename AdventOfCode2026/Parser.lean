@@ -92,13 +92,21 @@ def nonempty (p : Parser α) : Parser α :=
 /-- Parse as much as possible to get a nonempty, nonnegative integer -/
 def nat : Parser Nat := nonempty nat0
 
+def «end» : Parser Unit := 
+  fun s =>
+    if s.isEmpty then .ok (s, ()) else .error (.lastMsg s "Expected no more chars")
+
 def parse (p : Parser α) (s : String) : Except Error α :=
   match p s with
   | .error e => .error e
   | .ok (_, a) => .ok a
 
+/-- Run `p` and then run `end` --/
+def atEnd (p : Parser α) : Parser α :=
+  p <* «end»
+
 /-- Parse each line separately --/
-def parseLines (p : Parser α) (lines : List String) : Except Error (List α) :=
-  List.mapM (parse p) lines
+def parseLines (ensureAtEnd := true) (p : Parser α) (lines : List String) : Except Error (List α) :=
+  List.mapM (parse (if ensureAtEnd then atEnd p else p)) lines
 
 end Parser
