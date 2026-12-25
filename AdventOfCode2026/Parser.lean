@@ -71,7 +71,7 @@ def digit : Parser (Fin 10) :=
 partial def foldl (f : α → String.Slice → Option (String.Slice × α)) (init : α) : Parser α :=
   fun s => .ok (go init s)
 where
-  go acc s :=
+  go acc s := 
     match f acc s with
     | .none => (s, acc)
     | .some (s', acc') => go acc' s'
