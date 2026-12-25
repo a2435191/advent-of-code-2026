@@ -106,12 +106,12 @@ def atEnd (p : Parser α) : Parser α :=
   p <* «end»
 
 /-- Parse each line separately --/
-def parseLines (ensureAtEnd := true) (p : Parser α) (lines : List String) : Except Error (List α) :=
-  List.mapM (parse (if ensureAtEnd then atEnd p else p)) lines
+def parseLines (ensureAtEnd := true) (lineParser : Parser α) (lines : List String) : Except Error (List α) :=
+  List.mapM (parse (if ensureAtEnd then atEnd lineParser else lineParser)) lines
 
-def parseFileLines (ensureAtEnd := true) (p : Parser α) (path : System.FilePath) : IO (List α) := do
+def parseFileLines (ensureAtEnd := true) (lineParser : Parser α) (path : System.FilePath) : IO (List α) := do
   let lines ← IO.FS.lines path
-  match parseLines ensureAtEnd p lines.toList with
+  match parseLines ensureAtEnd lineParser lines.toList with
   | .ok res => Pure.pure res
   | .error err => 
     let errString := 
