@@ -1,0 +1,123 @@
+instance {s : String} : Repr s.Pos where
+  reprPrec | ⟨⟨p⟩, _⟩, _ => repr p
+
+deriving instance Repr for String.Slice
+
+inductive Parser.Error
+  | empty
+  | lastMsg (pos : String.Slice) (message : String) -- TODO
+deriving Repr
+
+def Parser α := String.Slice → Except Parser.Error (String.Slice × α)
+
+namespace Parser
+
+def pure (a : α) : Parser α := fun s => .ok (s, a)
+
+def bind (p : Parser α) (f : α → Parser β) : Parser β :=
+  fun s =>
+    match p s with
+    | .error e => .error e
+    | .ok (s', a) => 
+      match f a s' with
+      | .ok (s'', b) => .ok (s'', b)
+      | .error _ => .error (.lastMsg s' "bind")
+
+instance : Monad Parser where
+  pure := .pure
+  bind := .bind
+
+def failure : Parser ε :=
+  fun _ => .error .empty
+
+def orElse (p : Parser α) (q : Unit → Parser α) : Parser α :=
+  fun s => 
+    match p s with
+    | .ok (s', a) => .ok (s', a)
+    | .error _ =>
+      match q () s with
+      | .ok (s', a) => .ok (s', a)
+      | .error _ => .error (.lastMsg s "orElse")
+
+instance : Alternative Parser where
+  failure := .failure
+  orElse := .orElse
+
+def char : Parser Char :=
+  fun s =>
+    if h : s.startPos = s.endPos then
+      .error (.lastMsg s "Unexpected end of string")
+    else
+      let nextPos := s.startPos.next h
+      .ok (s.sliceFrom nextPos, s.startPos.get h)
+
+def getLoc : Parser String.Slice :=
+  fun s => .ok (s, s)
+
+def charP (pred : Char → Bool) (errMsg := "Failed predicate") : Parser { c // pred c } := do
+  let c ← char
+  if h : pred c then return ⟨c, h⟩
+  else 
+    fun loc => .error (Error.lastMsg loc s!"{errMsg}: got {c} instead")
+
+def digit : Parser (Fin 10) :=
+  charP (fun c => '0' ≤ c && c ≤ '9') "Expected char in '0'..'9'" <&> fun ⟨c, h⟩ =>
+    ⟨(c.val - '0'.val).toNat, by
+      simp at h
+      simp [Char.le_def] at *
+      rw [UInt32.toNat_sub_of_le _ _ h.left]
+      grind⟩
+
+partial def foldl (f : α → String.Slice → Option (String.Slice × α)) (init : α) : Parser α :=
+  fun s => .ok (go init s)
+where
+  go acc s := 
+    match f acc s with
+    | .none => (s, acc)
+    | .some (s', acc') => go acc' s'
+
+def nat0 : Parser Nat :=
+  foldl (init := 0) fun acc s =>
+    match digit s with
+    | .error _ => .none
+    | .ok (s', d) => .some (s', 10 * acc + d)
+
+def nonempty (p : Parser α) : Parser α :=
+  fun s =>
+    match p s with
+    | .error e => .error e
+    | .ok (s', a) =>
+      if s' == s then .error (.lastMsg s "Expected nonempty match") else .ok (s', a)
+
+/-- Parse as much as possible to get a nonempty, nonnegative integer -/
+def nat : Parser Nat := nonempty nat0
+
+def «end» : Parser Unit := 
+  fun s =>
+    if s.isEmpty then .ok (s, ()) else .error (.lastMsg s "Expected no more chars")
+
+def parse (p : Parser α) (s : String) : Except Error α :=
+  match p s with
+  | .error e => .error e
+  | .ok (_, a) => .ok a
+
+/-- Run `p` and then run `end` --/
+def atEnd (p : Parser α) : Parser α :=
+  p <* «end»
+
+/-- Parse each line separately --/
+def parseLines (ensureAtEnd := true) (lineParser : Parser α) (lines : List String) : Except Error (List α) :=
+  List.mapM (parse (if ensureAtEnd then atEnd lineParser else lineParser)) lines
+
+def parseFileLines (ensureAtEnd := true) (lineParser : Parser α) (path : System.FilePath) : IO (List α) := do
+  let lines ← IO.FS.lines path
+  match parseLines ensureAtEnd lineParser lines.toList with
+  | .ok res => Pure.pure res
+  | .error err => 
+    let errString := 
+      match err with
+      | .empty => "<unspecified parse error>"
+      | .lastMsg loc msg => s!"Parse error at byte {loc.startInclusive.offset.byteIdx}: {msg}"
+    throw (.userError errString)
+  
+end Parser
