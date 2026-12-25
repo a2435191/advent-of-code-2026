@@ -26,16 +26,20 @@ def parseColor : Parser Color := do
   | 'v' => return .v
   | c => fun loc => .error (.lastMsg loc s!"parseColor: got {c}")
 
+def totalDist (program : List Color) (start : Color := .r) :=
+  let (totalDistance, _) := List.foldl
+      (fun (acc, cur) nxt => (acc + dist cur nxt, nxt))
+      (0, Color.r)
+      program
+  totalDistance
+
 def read (filename : String) : IO (List Color) :=
   Parser.parseFileLine true (Parser.many1 parseColor) ⟨filename⟩
   
 def ans₁ (filename : String) : IO Nat := do
   let program ← read filename
-  let (totalDistance, _) := List.foldl 
-    (fun (acc, cur) nxt => (acc + dist cur nxt, nxt))
-    (0, Color.r)
-    program
-  return totalDistance
+  return totalDist program
 
 #eval ans₁ "inputs/day2.txt"
+
 
