@@ -5,9 +5,7 @@ deriving instance Repr for String.Slice
 
 inductive Parser.Error
   | empty
-  | message (loc : String.Slice) (msg : String)
-  | alt (loc : String.Slice) (fst : Error) (snd : Error)
-  | bind (successLoc : String.Slice) (fail : Error)
+  | lastMsg (pos : String.Slice) (message : String) -- TODO
 deriving Repr
 
 def Parser α := String.Slice → Except Parser.Error (String.Slice × α)
@@ -23,7 +21,7 @@ def bind (p : Parser α) (f : α → Parser β) : Parser β :=
     | .ok (s', a) => 
       match f a s' with
       | .ok (s'', b) => .ok (s'', b)
-      | .error e => .error (.bind s e)
+      | .error _ => .error (.lastMsg s' "bind")
 
 instance : Monad Parser where
   pure := .pure
@@ -36,10 +34,10 @@ def orElse (p : Parser α) (q : Unit → Parser α) : Parser α :=
   fun s => 
     match p s with
     | .ok (s', a) => .ok (s', a)
-    | .error e =>
+    | .error _ =>
       match q () s with
       | .ok (s', a) => .ok (s', a)
-      | .error e' => .error (.alt s e e')
+      | .error _ => .error (.lastMsg s "orElse")
 
 instance : Alternative Parser where
   failure := .failure
@@ -48,7 +46,7 @@ instance : Alternative Parser where
 def char : Parser Char :=
   fun s =>
     if h : s.startPos = s.endPos then
-      .error (.message s "Unexpected end of string")
+      .error (.lastMsg s "Unexpected end of string")
     else
       let nextPos := s.startPos.next h
       .ok (s.sliceFrom nextPos, s.startPos.get h)
@@ -60,7 +58,7 @@ def charP (pred : Char → Bool) (errMsg := "Failed predicate") : Parser { c // 
   let c ← char
   if h : pred c then return ⟨c, h⟩
   else 
-    fun loc => .error (Error.message loc s!"{errMsg}: got {c} instead")
+    fun loc => .error (Error.lastMsg loc s!"{errMsg}: got {c} instead")
 
 def digit : Parser (Fin 10) :=
   charP (fun c => '0' ≤ c && c ≤ '9') "Expected char in '0'..'9'" <&> fun ⟨c, h⟩ =>
@@ -89,7 +87,7 @@ def nonempty (p : Parser α) : Parser α :=
     match p s with
     | .error e => .error e
     | .ok (s', a) =>
-      if s' == s then .error (.message s "Expected nonempty match") else .ok (s', a)
+      if s' == s then .error (.lastMsg s "Expected nonempty match") else .ok (s', a)
 
 def nat : Parser Nat := nonempty nat0
 
