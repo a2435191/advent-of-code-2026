@@ -51,7 +51,16 @@ def formsSquare (g : Grid) (p : g.Coord) (Δy Δx: Nat) : Bool :=
   else false
 
 def allOffsets (g : Grid) (p : g.Coord) : List (Nat × Nat) :=
-  (List.product (.range (g.height - p.1)) (.range (g.width - p.2)))
+  let (y₀, x₀) := p
+  -- The square is formed from 
+  -- (y₀, x₀), (y₀ + Δy, x₀ + Δx), (y₀ + Δy + Δx, x₀ + Δx - Δy), (y₀ + Δx, x₀ - Δy)
+  -- All of these have to be in [0, height) × [0, width)
+  -- The second and fourth coordinates let us (partially) filter Δy and Δx separately
+  let Δys := (List.range g.height).filter fun Δy => 
+      y₀ + Δy < g.height && x₀.val ≥ y₀
+  let Δxs := (List.range g.width).filter fun Δx =>
+      x₀ + Δx < g.width && y₀ + Δx < g.height
+  List.product Δys Δxs
 
 def axisAlignedOffsets (g : Grid) (p : g.Coord) : List (Nat × Nat) :=
    (List.product [0] (.range (g.width - p.2)))
@@ -59,6 +68,7 @@ def axisAlignedOffsets (g : Grid) (p : g.Coord) : List (Nat × Nat) :=
 -- Upper-left coord, offset to get next vertex
 def squares (offsetsFn : (g : Grid) → g.Coord → List (Nat × Nat)) (g : Grid) : List (g.Coord × (Nat × Nat)) :=
   (List.product (.finRange g.height) (.finRange g.width))
+  |>.filter (fun (y₀, x₀) => g.rows[y₀][x₀] = .tree)
   |>.flatMap (fun p =>
     let offsets := offsetsFn g p
     offsets
