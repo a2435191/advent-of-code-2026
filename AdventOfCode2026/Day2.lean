@@ -75,26 +75,18 @@ end RemainingStore
 def rearrangedProgram (program : List Color) (start : Color := .r) : List Color × Nat :=
   open RemainingStore in
   let remainingStore := program.foldl (init := empty) (flip incr)
-  let (remainingStore', rearrangedRev, totalDist) := go remainingStore start [] 0
+  let (_, rearrangedRev, totalDist) := go (List.length program) remainingStore start [] 0
   (List.reverse rearrangedRev, totalDist)
 where
-  go store cur accMoves accDist :=
+  go fuel store cur accMoves accDist :=
     match _ : RemainingStore.decrFurthestPossible cur store with
     | (store', .none) =>
       assert! store' = RemainingStore.empty
       (RemainingStore.empty, accMoves, accDist)
     | (store', .some (move, dist)) =>
-      go store' move (move :: accMoves) (dist + accDist)
-  termination_by (Vector.sum store)
-  decreasing_by
-    rename_i h
-    unfold RemainingStore.decrFurthestPossible at *
-    simp_all
-    split at h
-    · grind
-    · simp at h
-      have ⟨h', _⟩ := h
-      rw [←h']
+      assert! fuel > 0 -- easiest way to show termination
+      go (fuel - 1) store' move (move :: accMoves) (dist + accDist)
+    
 #eval ans₁ "inputs/day2.txt"
 
 
