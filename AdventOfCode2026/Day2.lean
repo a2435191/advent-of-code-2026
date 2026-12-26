@@ -64,7 +64,7 @@ def incr (c : Color) : RemainingStore → RemainingStore :=
 def decrFurthestPossible (c : Color) (store : RemainingStore) : RemainingStore × Option (Color × Nat) :=
   let res := List.finRange Color.count
     |>.filter (store[·] ≥ 1)
-    |>.map (fun cand => (cand, dist c (Color.ofFin cand)))
+    |>.map (fun cand => (cand, dist c (Color.ofFin cand))) -- this is kind of dumb but readable
     |>.foldl (init := none) fun acc (cand, candDist) =>
       match acc with
       | .none => some (cand, candDist)
