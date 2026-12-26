@@ -29,7 +29,7 @@ def parseColor : Parser Color := do
 def totalDist (program : List Color) (start : Color := .r) :=
   let (totalDistance, _) := List.foldl
       (fun (acc, cur) nxt => (acc + dist cur nxt, nxt))
-      (0, Color.r)
+      (0, start)
       program
   totalDistance
 
@@ -39,6 +39,16 @@ def read (filename : String) : IO (List Color) :=
 def ans₁ (filename : String) : IO Nat := do
   let program ← read filename
   return totalDist program
+
+@[reducible] def RemainingStore := Vector Nat Color.count
+
+def RemainingStore.get (store : RemainingStore) (c : Color) :=
+  store[c.toFin]
+
+def RemainingStore.decr (store : RemainingStore) (c : Color) :=
+  store.modify c.toFin Nat.pred
+
+def RemainingStore.decr
 
 #eval ans₁ "inputs/day2.txt"
 
