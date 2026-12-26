@@ -65,13 +65,6 @@ def squares (offsetsFn : (g : Grid) → g.Coord → List (Nat × Nat)) (g : Grid
     |>.filter (fun (Δy, Δx) => formsSquare g p Δy Δx)
     |>.map (fun offset => (p, offset)))
   
-def _root_.Fin.foldNatFn (n : Nat) (fold : Nat → Nat → Nat) (init : Nat) (f : Fin n → Nat) : Nat := 
-  List.finRange n
-  |>.map f
-  |>.foldl fold init
-
-def _root_.Fin.addNatFn (n : Nat) (f : Fin n → Nat) := Fin.foldNatFn n (· + ·) 0 f
- 
 /-- Number of axis-aligned squares with trees at their vertices -/
 def numAxisAlignedSquares (g : Grid) : Nat :=
   List.length (squares axisAlignedOffsets g)
