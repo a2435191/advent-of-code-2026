@@ -30,3 +30,49 @@ def parseGrid (filename : System.FilePath) : IO Grid := do
         throw (.userError s!"parseGrid: row {i} has size {row.size}, but first row has size {width}")
     return { width, rows }
 
+abbrev Grid.height (g : Grid) := g.rows.size
+
+abbrev Grid.Coord (g : Grid) := Fin g.height × Fin g.width
+
+/-- Axis-aligned squares with trees at their vertices and upper-left vertex `p`. This returns the opposite corners -/
+def squaresWithVertex (g : Grid) (p : g.Coord) : List g.Coord :=
+  let (y, x) := p
+  if g.rows[y][x] = .tree then 
+    List.finRange g.width
+      |>.filter (· > x)
+      |>.filter (g.rows[y][·] = .tree)
+      |>.flatMap (fun x₂ =>
+        let y₂s := List.finRange g.height
+          |>.filter (· > y)
+          |>.filter (fun y₂ => g.rows[y₂][x] = .tree && g.rows[y₂][x₂] = .tree)
+        y₂s.map (fun y₂ => (y₂, x₂)))
+  else []
+
+def _root_.Fin.foldNatFn (n : Nat) (fold : Nat → Nat → Nat) (init : Nat) (f : Fin n → Nat) : Nat := 
+  List.finRange n
+  |>.map f
+  |>.foldl fold init
+
+def _root_.Fin.addNatFn (n : Nat) (f : Fin n → Nat) := Fin.foldNatFn n (· + ·) 0 f
+
+def _root_.List.product (l₁ : List α) (l₂ : List β) :=
+  l₁.flatMap fun a => l₂.map (a, ·)
+
+/-- Returns corner coords -/
+def squares (g : Grid) : List (g.Coord × g.Coord) :=
+  List.product (List.finRange g.height) (List.finRange g.width)
+  |>.flatMap fun coord => (squaresWithVertex g coord).map (coord, ·)
+  
+
+/-- Number of axis-aligned squares with trees at their vertices -/
+def nSquares (g : Grid) : Nat :=
+  List.length (squares g)
+
+def ans₁ (filename : String) : IO Nat := do
+  let grid ← parseGrid ⟨filename⟩
+  return nSquares grid
+
+#eval do
+  for i in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] do
+    let ans ← ans₁ s!"inputs/day3/ex{i}.txt"
+    println! ans
