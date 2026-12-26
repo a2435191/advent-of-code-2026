@@ -16,13 +16,12 @@ def parseBarcodePart : Parser BarcodePart :=
     | _ => fun s => .error (.lastMsg s "Expected `?`")) 
   <|> (.known <$> parseColor)
 
-abbrev Barcode := List BarcodePart
+abbrev Barcode := Array BarcodePart
 
 def parseBarcode : Parser Barcode :=
-  .many parseBarcodePart
+  List.toArray <$> .many parseBarcodePart
 
 def readInput (file : System.FilePath) : IO (List Barcode) :=
   Parser.parseFileLines true parseBarcode file
-
   
 
