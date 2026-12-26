@@ -26,6 +26,15 @@ def parseColor : Parser Color := do
   | 'v' => return .v
   | c => fun loc => .error (.lastMsg loc s!"parseColor: got {c}")
 
+instance : ToString Color where
+  toString
+  | .r => "r"
+  | .o => "o"
+  | .y => "y"
+  | .g => "g"
+  | .b => "b"
+  | .v => "v"
+
 def totalDist (program : List Color) (start : Color := .r) :=
   let (totalDistance, _) := List.foldl
       (fun (acc, cur) nxt => (acc + dist cur nxt, nxt))
@@ -86,7 +95,16 @@ where
     | (store', .some (move, dist)) =>
       assert! fuel > 0 -- easiest way to show termination
       go (fuel - 1) store' move (move :: accMoves) (dist + accDist)
-    
+
+
+
+def ans₂ (filename : String) : IO Nat := do
+  let program ← read filename
+  let (_rearranged, dist) := rearrangedProgram program
+  -- println! "{rearranged}"
+  return dist
+
 #eval ans₁ "inputs/day2.txt"
+#eval ans₂ "inputs/day2.txt"
 
 
