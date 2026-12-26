@@ -25,7 +25,8 @@ def readInput (file : System.FilePath) : IO (List Barcode) :=
   Parser.parseFileLines true parseBarcode file
 
 def searchForProgram (programLength : Nat) (target : Barcode) (h : programLength ≤ target.size) : Option (Array Instruction) :=
-  Array.ofFnM (n := programLength) fun idx =>
+  if programLength = 0 then none
+  else Array.ofFnM (n := programLength) fun idx =>
     -- The returned instruction should be the same as each expected part color at idx, idx+programLength, idx+programLength*2, ..., idx+programLength*(k-1), treating unknown (?) as a wildcard
     
     -- max k s.t. idx+programLength*(k-1) < target.size
@@ -59,6 +60,21 @@ where
         BarcodePart.unknown
     -- If still unknown, use an arbitrary color (blue)
     choice <&> (fun | .known c => c | .unknown => .b)
-     
 
+def findFewestInstructions (target : Barcode) : Array Instruction :=
+  let res := (List.finRange target.size).firstM 
+    fun programLength => searchForProgram programLength.val target (by omega)
+  match res with
+  | .some arr => arr
+  | .none => 
+    -- backup: use the entire array, replacing ?'s by an arbitrary color
+    target.map fun | .known c => c | .unknown => .y
 
+-- TODO rename
+def ans₁' (filepath : String) := do
+  let barcodes ← readInput ⟨filepath⟩
+  return barcodes
+    |>.map (fun barcode => (findFewestInstructions barcode).size)
+    |>.sum
+
+#eval ans₁' "inputs/day4/main.txt"
