@@ -34,8 +34,8 @@ abbrev Grid.height (g : Grid) := g.rows.size
 
 abbrev Grid.Coord (g : Grid) := Fin g.height × Fin g.width
 
-/-- Axis-aligned squares with trees at their vertices and upper-left vertex `p`. This returns the opposite corners -/
-def squaresWithVertex (g : Grid) (p : g.Coord) : List g.Coord :=
+/-- Axis-aligned rectangles with trees at their vertices and upper-left vertex `p`. This returns the opposite corners -/
+def rectsWithVertex (g : Grid) (p : g.Coord) : List g.Coord :=
   let (y, x) := p
   if g.rows[y][x] = .tree then 
     List.finRange g.width
@@ -59,13 +59,16 @@ def _root_.List.product (l₁ : List α) (l₂ : List β) :=
   l₁.flatMap fun a => l₂.map (a, ·)
 
 /-- Returns corner coords -/
-def squares (g : Grid) : List (g.Coord × g.Coord) :=
+def rects (g : Grid) : List (g.Coord × g.Coord) :=
   List.product (List.finRange g.height) (List.finRange g.width)
-  |>.flatMap fun coord => (squaresWithVertex g coord).map (coord, ·)
-  
+  |>.flatMap fun coord => (rectsWithVertex g coord).map (coord, ·)
 
+def squares (g : Grid) : List (g.Coord × g.Coord) :=
+  (rects g).filter fun (ul, lr) => (lr.1 - ul.1).val = (lr.2 - ul.2)
+  
 /-- Number of axis-aligned squares with trees at their vertices -/
 def nSquares (g : Grid) : Nat :=
+  -- dbg_trace (squares g)
   List.length (squares g)
 
 def ans₁ (filename : String) : IO Nat := do
@@ -76,3 +79,5 @@ def ans₁ (filename : String) : IO Nat := do
   for i in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] do
     let ans ← ans₁ s!"inputs/day3/ex{i}.txt"
     println! ans
+
+--#eval ans₁ "inputs/day3/main.txt"
