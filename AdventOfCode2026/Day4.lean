@@ -23,5 +23,42 @@ def parseBarcode : Parser Barcode :=
 
 def readInput (file : System.FilePath) : IO (List Barcode) :=
   Parser.parseFileLines true parseBarcode file
-  
+
+def searchForProgram (programLength : Nat) (target : Barcode) (h : programLength ≤ target.size) : Option (Array Instruction) :=
+  Array.ofFnM (n := programLength) fun idx =>
+    -- The returned instruction should be the same as each expected part color at idx, idx+programLength, idx+programLength*2, ..., idx+programLength*(k-1), treating unknown (?) as a wildcard
+    
+    -- max k s.t. idx+programLength*(k-1) < target.size
+    let k := (target.size + programLength - idx - 1) / programLength
+    have : idx + programLength * (k - 1) < target.size := by
+      simp only [k, Nat.mul_sub, Nat.mul_one]
+      apply Nat.lt_of_le_of_lt (m := idx + ((target.size + programLength - idx - 1) - programLength))
+      · simp only [Nat.add_le_add_iff_left, Nat.sub_le_iff_le_add]
+        apply Nat.le_trans (Nat.mul_div_le ..)
+        omega
+      · omega
+    
+    let expecteds := (List.finRange k).map (fun (strides : Fin k) => 
+      let i := idx + programLength * strides.val
+      have : i ≤ idx + programLength * (k - 1) := by 
+        unfold i
+        simp only [Nat.add_le_add_iff_left]
+        apply Nat.mul_le_mul_left
+        omega 
+      target[i])
+    mergeToOne expecteds
+where
+  mergeToOne (expecteds : List BarcodePart) : Option Instruction :=
+    let choice := expecteds.foldlM 
+        (fun choice expected => 
+          match choice, expected with
+          | .unknown, _ => some expected
+          | _, .unknown => some choice
+          | .known c, .known e =>
+            if c = e then some (.known c) else none) 
+        BarcodePart.unknown
+    -- If still unknown, use an arbitrary color (blue)
+    choice <&> (fun | .known c => c | .unknown => .b)
+     
+
 
