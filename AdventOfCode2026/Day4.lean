@@ -1,6 +1,8 @@
 import AdventOfCode2026.Day2
 import AdventOfCode2026.Parser
 
+namespace Day4
+
 abbrev Instruction := Color
 
 deriving instance DecidableEq for Color
@@ -70,11 +72,11 @@ def findFewestInstructions (target : Barcode) : Array Instruction :=
     -- backup: use the entire array, replacing ?'s by an arbitrary color
     target.map fun | .known c => c | .unknown => .y
 
--- TODO rename
-def ans₁' (filepath : String) := do
+-- TODO rename others
+def ans₁ (filepath : String) := do
   let barcodes ← readInput ⟨filepath⟩
   return barcodes
     |>.map (fun barcode => (findFewestInstructions barcode).size)
     |>.sum
 
-#eval ans₁' "inputs/day4/main.txt"
+#eval ans₁ "inputs/day4/main.txt"
