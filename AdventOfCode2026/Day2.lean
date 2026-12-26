@@ -104,7 +104,7 @@ def ans₂ (filename : String) : IO Nat := do
   -- println! "{rearranged}"
   return dist
 
-#eval ans₁ "inputs/day2.txt"
-#eval ans₂ "inputs/day2.txt"
+#eval ans₁ "inputs/day2/main.txt"
+#eval ans₂ "inputs/day2/main.txt"
 
 

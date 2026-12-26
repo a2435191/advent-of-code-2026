@@ -39,5 +39,5 @@ def ans₂ filename := do
   |>.take 3
   |> product
 
-#eval ans₁ "inputs/day1.txt"
-#eval ans₂ "inputs/day1.txt"
+#eval ans₁ "inputs/day1/main.txt"
+#eval ans₂ "inputs/day1/main.txt"
