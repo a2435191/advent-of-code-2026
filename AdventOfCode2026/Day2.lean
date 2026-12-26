@@ -42,14 +42,59 @@ def ans₁ (filename : String) : IO Nat := do
 
 @[reducible] def RemainingStore := Vector Nat Color.count
 
-def RemainingStore.get (store : RemainingStore) (c : Color) :=
+namespace RemainingStore
+
+def empty : RemainingStore := Vector.replicate _ 0
+
+def get (store : RemainingStore) (c : Color) :=
   store[c.toFin]
 
-def RemainingStore.decr (store : RemainingStore) (c : Color) :=
-  store.modify c.toFin Nat.pred
+def incr (c : Color) : RemainingStore → RemainingStore :=
+  fun counts => counts.modify c.toFin Nat.succ
 
-def RemainingStore.decr
+def decrFurthestPossible (c : Color) (store : RemainingStore) : RemainingStore × Option (Color × Nat) :=
+  let res := List.finRange Color.count
+    |>.filter (store[·] ≥ 1)
+    |>.map (fun cand => (cand, dist c (Color.ofFin cand)))
+    |>.foldl (init := none) fun acc (cand, candDist) =>
+      match acc with
+      | .none => some (cand, candDist)
+      | .some (bestSoFar, bestDistSoFar) => 
+        if candDist > bestDistSoFar then
+          some (cand, candDist)
+        else some (bestSoFar, bestDistSoFar)
+  
+  match res with
+  | .none => (store, none)
+  | .some (best, bestDist) => 
+    (store.modify best.val Nat.pred, some (Color.ofFin best, bestDist))
 
+end RemainingStore
+
+/-- Rearranged for more distance (greedily) --/
+def rearrangedProgram (program : List Color) (start : Color := .r) : List Color × Nat :=
+  open RemainingStore in
+  let remainingStore := program.foldl (init := empty) (flip incr)
+  let (remainingStore', rearrangedRev, totalDist) := go remainingStore start [] 0
+  (List.reverse rearrangedRev, totalDist)
+where
+  go store cur accMoves accDist :=
+    match _ : RemainingStore.decrFurthestPossible cur store with
+    | (store', .none) =>
+      assert! store' = RemainingStore.empty
+      (RemainingStore.empty, accMoves, accDist)
+    | (store', .some (move, dist)) =>
+      go store' move (move :: accMoves) (dist + accDist)
+  termination_by (Vector.sum store)
+  decreasing_by
+    rename_i h
+    unfold RemainingStore.decrFurthestPossible at *
+    simp_all
+    split at h
+    · grind
+    · simp at h
+      have ⟨h', _⟩ := h
+      rw [←h']
 #eval ans₁ "inputs/day2.txt"
 
 
