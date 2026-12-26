@@ -124,16 +124,21 @@ def atEnd (p : Parser α) : Parser α :=
 def parseLines (ensureAtEnd := true) (lineParser : Parser α) (lines : List String) : Except Error (List α) :=
   List.mapM (parse (if ensureAtEnd then atEnd lineParser else lineParser)) lines
 
-def parseFileLines (ensureAtEnd := true) (lineParser : Parser α) (path : System.FilePath) : IO (List α) := do
-  let lines ← IO.FS.lines path
-  match parseLines ensureAtEnd lineParser lines.toList with
-  | .ok res => Pure.pure res
+def liftParseToIO : Except Error α → IO α
+  | .ok x => return x
   | .error err => 
-    let errString := 
-      match err with
+    let errString := match err with
       | .empty => "<unspecified parse error>"
       | .lastMsg loc msg => s!"Parse error at byte {loc.startInclusive.offset.byteIdx}: {msg}"
     throw (.userError errString)
+
+instance : MonadLift (Except Error) IO where
+  monadLift := liftParseToIO
+
+def parseFileLines (ensureAtEnd := true) (lineParser : Parser α) (path : System.FilePath) : IO (List α) := do
+  let lines ← IO.FS.lines path
+  let parsed := parseLines ensureAtEnd lineParser lines.toList
+  liftParseToIO parsed
 
 def parseFileLine (ensureAtEnd := true) (lineParser : Parser α) (path : System.FilePath) : IO α := do
   match ←parseFileLines ensureAtEnd lineParser path with
