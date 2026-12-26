@@ -79,4 +79,10 @@ def ans₁ (filepath : String) := do
     |>.map (fun barcode => (findFewestInstructions barcode).size)
     |>.sum
 
+def ans₂ (filepath : String) := do
+  let barcodesRaw ← readInput ⟨filepath⟩
+  let bigBarcode : Barcode := barcodesRaw.toArray.flatten
+  return (findFewestInstructions bigBarcode).size
+
 #eval ans₁ "inputs/day4/main.txt"
+#eval ans₂ "inputs/day4/main.txt"
