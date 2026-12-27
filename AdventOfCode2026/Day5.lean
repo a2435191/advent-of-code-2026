@@ -79,5 +79,10 @@ def ex₁ : List Button := [.append 9, .mul 9, .div 2, .subst 1 9, .oct, .bksp]
 
 #eval (reachable ex₁ 3).sum
 
+def inp : List Button := [
+  .mul 9, .subst 0 3, .div 3, 
+  .mul 5, .append 5, .oct, 
+  .subst 1 9, .append 9, .bksp
+]
 
-
+#eval (reachable inp 3).sum
