@@ -60,6 +60,18 @@ def charP (pred : Char → Bool) (errMsg := "Failed predicate") : Parser { c // 
   else 
     fun loc => .error (Error.lastMsg loc s!"{errMsg}: got {c} instead")
 
+def discard : Parser α → Parser Unit :=
+  Functor.discard
+
+def expectChar (c : Char) : Parser Unit :=
+  discard (charP (· = c) s!"char': expected {c}")
+
+def expect (target : String) : Parser Unit :=
+  fun s =>
+    match s.dropPrefix? target with
+    | .some s' => .ok (s', ())
+    | .none => .error (Error.lastMsg s s!"expect: expected {target}")
+
 def digit : Parser (Fin 10) :=
   charP (fun c => '0' ≤ c && c ≤ '9') "Expected char in '0'..'9'" <&> fun ⟨c, h⟩ =>
     ⟨(c.val - '0'.val).toNat, by
@@ -90,6 +102,16 @@ def many1 (p : Parser α) : Parser (List α) := do
   match res with
   | [] => fun s => .error (.lastMsg s "many1: expected nonempty")
   | _ => return res
+
+/-- Interspersed, like ababababa or aba or a. Nonempty -/
+def inter1 (p : Parser α) (sep : Parser Unit) : Parser (List α) := do
+  let hd ← p
+  let tl ← many (p <* sep)
+  return hd :: tl
+
+/-- Like inter1 but can be empty (so never fails) -/
+def inter (p : Parser α) (sep : Parser Unit) : Parser (List α) :=
+  inter1 p sep <|> pure []
 
 def nat0 : Parser Nat :=
   foldl (init := 0) fun acc s =>
