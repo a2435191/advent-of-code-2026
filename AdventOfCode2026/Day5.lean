@@ -9,7 +9,7 @@ def Digit.toChar (d : Digit) :=
   Char.mk ('0'.val + d.val.toUInt32) (by grind)
     
 inductive Button
-  | append : Nat → Button -- [A]
+  | append : Digit → Button -- [A]
   | mul    : Nat → Button -- [*A]
   | div    : Nat → Button -- [/A]
   | subst  : Digit → Digit → Button -- [A->B], under the assumption that all inputs will have A and B be single digits
@@ -30,7 +30,7 @@ instance : ToString Button := ⟨toString⟩
 
 /-- Octal digits with least-significant first -/
 def toOctalDigits (n : Nat) : List (Fin 8) :=
-  go n []
+  (go n []).reverse
 where go n acc :=
   if h : n < 8 then ⟨n, h⟩ :: acc
   else go (n / 8) (⟨n % 8, by omega⟩ :: acc)
@@ -53,7 +53,31 @@ def eval : Button → Nat → Nat
     n |> toOctalDigits |> List.map castOctalDigit |> ofDigits
   | .bksp => (· / 10)
 
+def evalMany (buttons : List Button) (init := 0) :=
+  buttons.foldl (flip eval) init
+
 end Button
 
-def reachable (buttons : List Button) : Std.HashSet Nat :=
+def dedupSorted [LE α] [DecidableLE α] [BEq α] (l : List α) : List α :=
+  go (l.mergeSort (le := fun x y => x ≤ y))
+where go : List α → List α
+  | [] => []
+  | [x] => [x]
+  | x :: y :: tl => if x == y then go (y :: tl) else x :: go (y :: tl)
+
+def reachable (buttons : List Button) (fuel : Nat) : List Nat :=
+  match fuel with
+  | 0 => [0]
+  | k + 1 =>
+    let reached := reachable buttons k
+    reached
+      |>.flatMap (fun n => buttons.map fun btn => btn.eval n)
+      |> (reached ++ ·)
+      |> dedupSorted
+
+def ex₁ : List Button := [.append 9, .mul 9, .div 2, .subst 1 9, .oct, .bksp]
+
+#eval (reachable ex₁ 3).sum
+
+
 
