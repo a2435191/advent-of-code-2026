@@ -43,10 +43,16 @@ instance : Alternative Parser where
   failure := .failure
   orElse := .orElse
 
+def lastMsg (loc : String.Slice) (msg : String) : Except Parser.Error (String.Slice × α) :=
+  .error (.lastMsg loc msg)
+
+def errHere (msg : String) : Parser α := 
+  fun loc => lastMsg loc msg
+
 def char : Parser Char :=
   fun s =>
     if h : s.startPos = s.endPos then
-      .error (.lastMsg s "Unexpected end of string")
+      lastMsg s "Unexpected end of string"
     else
       let nextPos := s.startPos.next h
       .ok (s.sliceFrom nextPos, s.startPos.get h)
@@ -57,8 +63,7 @@ def getLoc : Parser String.Slice :=
 def charP (pred : Char → Bool) (errMsg := "Failed predicate") : Parser { c // pred c } := do
   let c ← char
   if h : pred c then return ⟨c, h⟩
-  else 
-    fun loc => .error (Error.lastMsg loc s!"{errMsg}: got {c} instead")
+  else errHere s!"{errMsg}: got {c} instead"
 
 def discard : Parser α → Parser Unit :=
   Functor.discard
@@ -70,7 +75,7 @@ def expect (target : String) : Parser Unit :=
   fun s =>
     match s.dropPrefix? target with
     | .some s' => .ok (s', ())
-    | .none => .error (Error.lastMsg s s!"expect: expected {target}")
+    | .none => lastMsg s s!"expect: expected {target}"
 
 def digit : Parser (Fin 10) :=
   charP (fun c => '0' ≤ c && c ≤ '9') "Expected char in '0'..'9'" <&> fun ⟨c, h⟩ =>
@@ -100,7 +105,7 @@ def many (p : Parser α) : Parser (List α) :=
 def many1 (p : Parser α) : Parser (List α) := do
   let res ← many p
   match res with
-  | [] => fun s => .error (.lastMsg s "many1: expected nonempty")
+  | [] => errHere "many1: expected nonempty"
   | _ => return res
 
 /-- Interspersed, like ababababa or aba or a. Nonempty -/
@@ -124,14 +129,15 @@ def nonempty (p : Parser α) : Parser α :=
     match p s with
     | .error e => .error e
     | .ok (s', a) =>
-      if s' == s then .error (.lastMsg s "Expected nonempty match") else .ok (s', a)
+      if s' == s then lastMsg s "Expected nonempty match" else .ok (s', a)
 
 /-- Parse as much as possible to get a nonempty, nonnegative integer -/
 def nat : Parser Nat := nonempty nat0
 
 def «end» : Parser Unit := 
   fun s =>
-    if s.isEmpty then .ok (s, ()) else .error (.lastMsg s "Expected no more chars")
+    if s.isEmpty then .ok (s, ()) 
+    else lastMsg s "Expected no more chars"
 
 def parse (p : Parser α) (s : String) : Except Error α :=
   match p s with
