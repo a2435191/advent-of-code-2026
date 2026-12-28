@@ -1,4 +1,5 @@
 import AdventOfCode2026.Parser
+import AdventOfCode2026.Util
 import Std.Data.HashSet.Basic
 
 namespace Day5
@@ -94,13 +95,6 @@ def evalMany (buttons : List Button) (init := 0) :=
 
 end Button
 
-def dedupSorted [LE α] [DecidableLE α] [BEq α] (l : List α) : List α :=
-  go (l.mergeSort (le := fun x y => x ≤ y))
-where go : List α → List α
-  | [] => []
-  | [x] => [x]
-  | x :: y :: tl => if x == y then go (y :: tl) else x :: go (y :: tl)
-
 def reachable (buttons : List Button) (fuel : Nat) : List Nat :=
   match fuel with
   | 0 => [0]
@@ -111,7 +105,7 @@ def reachable (buttons : List Button) (fuel : Nat) : List Nat :=
       |> (reached ++ ·)
       |> dedupSorted
 
-def ans₁ (filepath : String) : IO Nat := do
+def ans (filepath : String) : IO Nat := do
   let buttons ← Button.load ⟨filepath⟩
   return (reachable buttons 3).sum
 
