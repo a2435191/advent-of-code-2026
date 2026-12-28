@@ -1,5 +1,4 @@
 import AdventOfCode2026.Parser
-import Std.Data.HashSet.Basic
 
 namespace Day5
 
