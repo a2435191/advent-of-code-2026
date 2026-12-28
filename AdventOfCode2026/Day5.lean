@@ -125,7 +125,7 @@ where
     else
       --dbg_trace "call {curr}"
       let next := buttons.map (·.eval curr)
-      visited ∪ next.foldl (init := visited) fun acc nxt =>
+      next.foldl (init := visited) fun acc nxt =>
         go nxt (acc.insert curr)
 
 def ans₂ (filepath : String) : IO Nat := do
