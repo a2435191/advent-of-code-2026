@@ -51,3 +51,15 @@ def read (filepath : System.FilePath) : IO (List Instr) :=
   parseFileLines true parseInstr filepath
 
 end Parser
+
+def Instr.eval (instr : Instr) : Int → Int := fun acc =>
+  let condOk := match instr.cond with
+    | .none => true
+    | .lt n => acc < n
+    | .gt n => acc > n
+  if !condOk then acc -- no-op
+  else
+    match instr.op with
+    | .add n => acc + n
+    | .revSub n => n - acc
+
