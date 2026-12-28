@@ -15,6 +15,7 @@ inductive Button
   | subst  : Digit → Digit → Button -- [A->B], under the assumption that all inputs will have A and B be single digits
   | oct    : Button -- [oct]
   | bksp   : Button -- [bksp]
+deriving DecidableEq
 
 namespace Button
 
@@ -27,6 +28,41 @@ def toString : Button → String
   | .bksp       => "[bksp]"
 
 instance : ToString Button := ⟨toString⟩
+
+section Parser
+
+open Parser
+
+def digit10 : Parser Digit := do
+  let a ← nat
+  if h : a < 10 then return ⟨a, h⟩ else errHere s!"Expected < 10, got {a} instead"
+
+def parseOne : Parser Button := do
+  expect "["
+  let b : Button ← 
+        (do expect "oct"; return .oct)
+    <|> (do expect "bksp"; return .bksp)
+    <|> (do expect "*"; let a ← nat; return .mul a)
+    <|> (do expect "/"; let a ← nat; return .div a)
+    <|> (do 
+          let a ← digit10
+          let b? ← 
+            (do expect "->"; let b ← digit10; return some b)
+            <|> (return none)
+          return match b? with
+          | .none => .append a
+          | .some b => .subst a b)
+  expect "]"
+  return b
+
+def parseMany : Parser (List Button) := 
+  let spaces := .discard (many (expect " "))
+  inter1 parseOne spaces
+
+def load (filepath : System.FilePath) : IO (List Button) :=
+  parseFileLine false parseMany filepath
+  
+end Parser
 
 /-- Octal digits with least-significant first -/
 def toOctalDigits (n : Nat) : List (Fin 8) :=
@@ -75,14 +111,8 @@ def reachable (buttons : List Button) (fuel : Nat) : List Nat :=
       |> (reached ++ ·)
       |> dedupSorted
 
-def ex₁ : List Button := [.append 9, .mul 9, .div 2, .subst 1 9, .oct, .bksp]
+def ans₁ (filepath : String) : IO Nat := do
+  let buttons ← Button.load ⟨filepath⟩
+  return (reachable buttons 3).sum
 
-#eval (reachable ex₁ 3).sum
-
-def inp : List Button := [
-  .mul 9, .subst 0 3, .div 3, 
-  .mul 5, .append 5, .oct, 
-  .subst 1 9, .append 9, .bksp
-]
-
-#eval (reachable inp 3).sum
+#eval ans₁ "inputs/day5/main.txt"
