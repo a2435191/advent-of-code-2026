@@ -116,17 +116,20 @@ def ans₁ (filepath : String) : IO Nat := do
   return (reachable buttons 3).sum
 
 -- Now with a maximum instead of fuel
-partial def reachable' (maxValue : Nat) (buttons : List Button) : List Nat :=
-  (go 0 {}).toList
+def reachable' (maxValue : Nat) (buttons : List Button) : List Nat :=
+  (go (maxValue + 1) 0 {}).toList
 where
-  go (curr : Nat) (visited : Std.HashSet Nat) :=
-    if curr ∈ visited then visited
-    else if curr > maxValue then visited
-    else
-      --dbg_trace "call {curr}"
-      let next := buttons.map (·.eval curr)
-      next.foldl (init := visited) fun acc nxt =>
-        go nxt (acc.insert curr)
+  go (fuel curr : Nat) (visited : Std.HashSet Nat) :=
+    match fuel with
+    | 0 => visited
+    | k + 1 =>
+        if curr ∈ visited then visited
+        else if curr > maxValue then visited
+        else
+          --dbg_trace "call {curr}"
+          let next := buttons.map (Button.eval · curr)
+          next.foldl (init := visited) fun acc nxt =>
+            go k nxt (acc.insert curr)
 
 def ans₂ (filepath : String) : IO Nat := do
   let buttons ← Button.load ⟨filepath⟩
