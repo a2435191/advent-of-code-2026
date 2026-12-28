@@ -1,4 +1,5 @@
 import AdventOfCode2026.Parser
+import Std.Data.HashSet.Basic
 
 namespace Day5
 
@@ -114,4 +115,25 @@ def ans₁ (filepath : String) : IO Nat := do
   let buttons ← Button.load ⟨filepath⟩
   return (reachable buttons 3).sum
 
+-- Now with a maximum instead of fuel
+partial def reachable' (maxValue : Nat) (buttons : List Button) : List Nat :=
+  (go 0 {}).toList
+where
+  go (curr : Nat) (visited : Std.HashSet Nat) :=
+    if curr ∈ visited then visited
+    else if curr > maxValue then visited
+    else
+      --dbg_trace "call {curr}"
+      let next := buttons.map (·.eval curr)
+      visited ∪ next.foldl (init := visited) fun acc nxt =>
+        go nxt (acc.insert curr)
+
+def ans₂ (filepath : String) : IO Nat := do
+  let buttons ← Button.load ⟨filepath⟩
+  let res := reachable' 9999 buttons
+  --println! res.mergeSort
+  return res.sum
+
 #eval ans₁ "inputs/day5/main.txt"
+#eval ans₂ "inputs/day5/main.txt"
+
