@@ -74,4 +74,4 @@ def ans₁ (filepath : String) : IO Int := do
   let id := evalProgram program 2026
   return id
 
-#eval ans₁ "inputs/day11/ex1.txt"
+#eval ans₁ "inputs/day11/main.txt"
