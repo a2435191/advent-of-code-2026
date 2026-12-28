@@ -105,7 +105,7 @@ def many1 (p : Parser α) : Parser (List α) := do
 /-- Interspersed, like ababababa or aba or a. Nonempty -/
 def inter1 (p : Parser α) (sep : Parser Unit) : Parser (List α) := do
   let hd ← p
-  let tl ← many (p <* sep)
+  let tl ← many (sep *> p)
   return hd :: tl
 
 /-- Like inter1 but can be empty (so never fails) -/
