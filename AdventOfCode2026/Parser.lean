@@ -18,10 +18,7 @@ def bind (p : Parser α) (f : α → Parser β) : Parser β :=
   fun s =>
     match p s with
     | .error e => .error e
-    | .ok (s', a) => 
-      match f a s' with
-      | .ok (s'', b) => .ok (s'', b)
-      | .error _ => .error (.lastMsg s' "bind")
+    | .ok (s', a) => f a s' 
 
 instance : Monad Parser where
   pure := .pure
@@ -34,10 +31,7 @@ def orElse (p : Parser α) (q : Unit → Parser α) : Parser α :=
   fun s => 
     match p s with
     | .ok (s', a) => .ok (s', a)
-    | .error _ =>
-      match q () s with
-      | .ok (s', a) => .ok (s', a)
-      | .error _ => .error (.lastMsg s "orElse")
+    | .error _ => q () s
 
 instance : Alternative Parser where
   failure := .failure
