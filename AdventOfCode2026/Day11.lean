@@ -5,15 +5,18 @@ namespace Day11
 inductive Op 
   | add : Int → Op    -- acc = acc + X
   | revSub : Int → Op -- acc = X - acc
+deriving Repr
 
 inductive Cond
   | none            -- no conditional
   | lt : Int → Cond -- if acc < X
   | gt : Int → Cond -- if acc > X
+deriving Repr
 
 structure Instr where
   op : Op
   cond : Cond
+deriving Repr
 
 section Parser
 
@@ -34,6 +37,7 @@ def parseOp : Parser Op :=
        expect " - acc"
        return .revSub n)
 
+-- Errors if no conditional
 def parseCond : Parser Cond := do
   expect "if acc "
   let isLt ← (mapConst true (expect "<")) <|> (mapConst false (expect ">"))
@@ -43,8 +47,7 @@ def parseCond : Parser Cond := do
 
 def parseInstr : Parser Instr := do
   let op ← parseOp
-  expect " "
-  let cond ← parseCond
+  let cond ← ((expect " " *> parseCond) <|> return .none)
   return { op, cond }
 
 def read (filepath : System.FilePath) : IO (List Instr) :=
@@ -63,3 +66,12 @@ def Instr.eval (instr : Instr) : Int → Int := fun acc =>
     | .add n => acc + n
     | .revSub n => n - acc
 
+def evalProgram (program : List Instr) (initialAcc : Int) : Int :=
+  program.foldl (flip Instr.eval) initialAcc
+
+def ans₁ (filepath : String) : IO Int := do
+  let program ← read ⟨filepath⟩
+  let id := evalProgram program 2026
+  return id
+
+#eval ans₁ "inputs/day11/ex1.txt"
