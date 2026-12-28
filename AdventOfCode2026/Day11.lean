@@ -1,4 +1,5 @@
 import AdventOfCode2026.Parser
+import AdventOfCode2026.Util
 
 namespace Day11
 
@@ -55,23 +56,62 @@ def read (filepath : System.FilePath) : IO (List Instr) :=
 
 end Parser
 
+def Cond.satisfied : Cond → Int → Bool
+  | .none => fun _ => true
+  | .lt n => (· < n)
+  | .gt n => (· > n)
+
+def Op.eval : Op → Int → Int
+  | .add n => (· + n)
+  | .revSub n => (n - ·)
+
 def Instr.eval (instr : Instr) : Int → Int := fun acc =>
-  let condOk := match instr.cond with
-    | .none => true
-    | .lt n => acc < n
-    | .gt n => acc > n
-  if !condOk then acc -- no-op
-  else
-    match instr.op with
-    | .add n => acc + n
-    | .revSub n => n - acc
+  if instr.cond.satisfied acc then instr.op.eval acc 
+  else acc -- no-op
 
 def evalProgram (program : List Instr) (initialAcc : Int) : Int :=
   program.foldl (flip Instr.eval) initialAcc
 
+def itemNumber := 2026
+
 def ans₁ (filepath : String) : IO Int := do
   let program ← read ⟨filepath⟩
-  let id := evalProgram program 2026
+  let id := evalProgram program itemNumber
   return id
 
-#eval ans₁ "inputs/day11/main.txt"
+def Op.preimage (op : Op) (output : Int) : Int :=
+  match op with
+  | .add n => output - n    -- old + n = output, solve for old
+  | .revSub n => n - output -- n - old = output
+
+/-- The preimage of `Instr.eval` --/
+def Instr.evalRev (instr : Instr) (output : Int) : List Int :=
+  -- the input if this instruction didn't execute, just the output itself (preimage of a no-op)
+  let condFalsePreimage := output
+  let condFalsePossible := !instr.cond.satisfied condFalsePreimage
+
+  let condTruePreimage := instr.op.preimage output
+  let condTruePossible := instr.cond.satisfied condTruePreimage
+
+  --dbg_trace "{condFalsePossible} {condTruePossible}"
+
+  (if condFalsePossible then [condFalsePreimage] else []) ++
+  (if condTruePossible  then [condTruePreimage ] else [])
+
+def evalProgramRev (programRev : List Instr) (output : Int) : List Int :=
+  dbg_trace "call {programRev.length} {output}"
+  match programRev with
+  | [] => [output]
+  | instr :: before => 
+    let inputs := instr.evalRev output -- one of these needs to be output by `List.reverse before`
+    inputs.flatMap (evalProgramRev before) |> dedupSorted
+
+def ans₂ (filepath : String) : IO Int := do
+  let program ← read filepath
+  println! program.length
+  let ids := evalProgramRev program.reverse itemNumber
+  println! ids
+  return ids.length
+
+--#eval ans₁ "inputs/day11/main.txt"
+--#eval ans₂ "inputs/day11/main.txt"
