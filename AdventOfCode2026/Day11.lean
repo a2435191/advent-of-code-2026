@@ -99,7 +99,7 @@ def Instr.evalRev (instr : Instr) (output : Int) : List Int :=
   (if condTruePossible  then [condTruePreimage ] else [])
 
 def evalProgramRev (programRev : List Instr) (output : Int) : List Int :=
-  dbg_trace "call {programRev.length} {output}"
+  --dbg_trace "call {programRev.length} {output}"
   match programRev with
   | [] => [output]
   | instr :: before => 
@@ -108,7 +108,7 @@ def evalProgramRev (programRev : List Instr) (output : Int) : List Int :=
 
 def ans₂ (filepath : String) : IO Int := do
   let program ← read filepath
-  println! program.length
+  --println! program.length
   let ids := evalProgramRev program.reverse itemNumber
   println! ids
   return ids.length
